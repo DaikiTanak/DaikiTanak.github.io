@@ -20,6 +20,7 @@ permalink: /payments/credit-card-3ds-chargeback/
 - [3Dセキュアの仕組み](#three-d-secure)
 - [3DSの運用パターン①〜③](#patterns)
 - [ライアビリティシフト](#liability)
+- [不正利用に関する通知・利用照会（悪用速報など）](#fraud-notifications)
 - [チャージバック](#chargeback)
 - [具体例でつなげる](#examples)
 - [実務で確認すること](#operations)
@@ -68,7 +69,7 @@ EMV 3-Dセキュア（3DS）は、オンライン取引におけるカード会�
 
 **認証画面が出ないことと、3DSを実施していないことは同じではない。** フリクションレスでも認証は行われている。また、3DSを要求すれば必ず成功するわけではなく、拒否や処理不能となる場合もある。[EMVCoの3DS概要](https://www.emvco.com/dynamic/emv-3-d-secure-whitepaper-v2/introduction/)、[チャレンジフロー](https://www.emvco.com/dynamic/emv-3-d-secure-whitepaper-v2/challenge-flow/business-overview/)
 
-技術的には、加盟店側の3DS Server、ブランド側のDS（Directory Server）、イシュアー側のACS（Access Control Server）が連携する。PSPを使う加盟店は、この通信の多くをPSPのAPIやSDKを通じて利用する。
+技術的には、加盟店側の3DS Server、ブランド側のDS（Directory Server）、イシュアー側のACS（Access Control Server）が連携する。PSPを使う加盟店は、この通信の多くをPSPのAPIやSDKを通じて利用する。[導入ガイド2.1版・本文9〜12ページ](https://www.j-credit.or.jp/security/pdf/secure_installation_guide.pdf#page=10)
 
 <h2 id="patterns">3DSの運用パターン①〜③</h2>
 
@@ -90,13 +91,34 @@ EMV 3-Dセキュア（3DS）は、オンライン取引におけるカード会�
 
 <h2 id="liability">ライアビリティシフト</h2>
 
-ライアビリティシフト（liability shift）は、所定の条件を満たした取引について、不正利用に関する責任負担が加盟店側からイシュアー側に移る仕組みである。「リライアビリティ」ではなく「ライアビリティ」と呼ぶ。
+ライアビリティシフト（liability shift）は、所定の条件を満たした取引について、不正利用に関する責任負担が加盟店側からイシュアー側に移る仕組みである。
 
 対象になるのは主として、カード会員が「自分は利用していない」と申し立てる種類の不正利用である。**商品未着やサービス不履行など、すべてのチャージバック理由が免責されるわけではない。**
 
 フリクションレスかチャレンジかという画面上の違いだけで、責任負担は判断できない。取引の認証結果、ブランドのルール、オーソリへの認証情報の連携、適用除外などを確認する。認証が成功しても、例外的にシフトしない場合がある。[Stripeのライアビリティシフトの説明](https://support.stripe.com/questions/liability-shift-with-frictionless-flow-for-3d-secure-v2-%283ds2%29?locale=en-GB)、[適用条件の例外](https://support.stripe.com/questions/monitoring-program-faq?locale=en-GB)
 
 特に重要なのが、カード登録時と決済時の違いである。**カード登録時に3DS認証を行っただけでは、以降の未認証の決済まで免責されない。** 運用パターンとして認められることと、個別取引が免責対象になることは分けて確認する。[導入ガイド2.1版・本文8ページ脚注4](https://www.j-credit.or.jp/security/pdf/secure_installation_guide.pdf#page=9)
+
+<h2 id="fraud-notifications">不正利用に関する通知・利用照会（悪用速報など）</h2>
+
+カード会員（カードホルダー）が「この取引は自分の利用ではない」とイシュアーに申し出ると、その取引について加盟店側へ連絡が届くことがある。イシュアー自身の不正検知をきっかけとする場合もある。
+
+例えばPAY.JPの公開ヘルプでは、こうした連絡の経路を「イシュアー → アクワイアラー → PAY.JP → 加盟店」と説明している。加盟店への直接連絡に限らず、契約先のPSPなどを通じて届く点を押さえる。[PAY.JP：カード決済によるリスクと対応](https://help.pay.jp/ja/articles/9403489-ご利用にあたりお読みください-カード決済によるリスクと対応について)
+
+「悪用速報」という呼称については、今回確認した公開資料では統一的な定義を確認できなかった。そのため、特定企業の内部用語や通知仕様を前提にせず、公開資料にある次の概念を区別して整理する。
+
+| 概念 | 何を伝えるものか | チャージバックとの違い |
+| --- | --- | --- |
+| 不正利用に関する通知 | イシュアー側が把握した不正利用やその疑いを加盟店側へ伝える | 通知を受けただけで売上の差し戻しや加盟店負担が確定するとは限らない |
+| 利用照会 | 会員の申し出などを受け、取引内容の開示・確認を求める | 調査のための情報照会であり、チャージバックそのものではない |
+| 早期不正利用警告（EFW） | Stripeでは、イシュアーの不正利用報告をもとにした情報通知 | 警告とチャージバックは別であり、片方だけ発生する場合もある |
+| チャージバック | カード会社間の手続きにより売上の支払い拒否・返還を求める | 情報通知だけでなく、取引金額の差し戻しに関わる |
+
+利用照会では注文内容や提供状況などの回答が求められる。配送の保留・停止を依頼されることもある。依頼の内容と回答期限に従って対応する。[PAY.JPの説明](https://help.pay.jp/ja/articles/9403489-ご利用にあたりお読みください-カード決済によるリスクと対応について)
+
+EFWの例にはVisaのTC40、MastercardのSAFEをもとにした通知がある。ただし、これらを「悪用速報」と一対一に対応する制度とは断定しない。また、警告が必ずチャージバックより先に届くとは限らず、両者は必ずしも順番に発生しない。[Stripe：EFWと異議申立ての関係](https://support.stripe.com/questions/monitoring-program-faq?locale=en-GB)、[不正利用情報の到着時期](https://stripe.com/guides/improve-fraud-management-with-radar-and-stripe-data)
+
+**「不正利用の情報が来たか」「売上の差し戻しが起きたか」「最終的に誰が負担するか」は別々に確認する。** ライアビリティシフトがあっても不正利用自体が起きなくなるわけではなく、不正利用情報を把握する意義は残る。[Stripe：不正利用とライアビリティシフト](https://support.stripe.com/questions/monitoring-program-faq?locale=en-GB)
 
 <h2 id="chargeback">チャージバック</h2>
 
@@ -133,7 +155,7 @@ EMV 3-Dセキュア（3DS）は、オンライン取引におけるカード会�
 
 <h2 id="operations">実務で確認すること</h2>
 
-ここからは、上記の仕組みを踏まえた設計・運用上の整理である。
+ここからは、公開資料で説明されている仕組みを踏まえた設計・運用上の提案である。特定企業の社内手順や、業界共通の必須仕様を示すものではない。
 
 | 観点 | 残しておきたい情報・確認事項 |
 | --- | --- |
@@ -142,11 +164,16 @@ EMV 3-Dセキュア（3DS）は、オンライン取引におけるカード会�
 | 責任負担 | PSPが示す免責・保護の判定とその条件を確認する |
 | 処理の再試行 | タイムアウト時に既存取引を照会し、冪等性の仕組みで二重処理を防ぐ |
 | 非同期処理 | ブラウザの戻り画面だけで確定せず、PSPが定めるAPI・通知で結果を確認する |
+| 不正利用の通知・利用照会 | 受領日時、対象取引、通知の種類、依頼内容、回答期限、配送・提供状況を確認する |
 | 異議申立て | 理由、回答期限、提出資料、返金済みかどうかを案件ごとに管理する |
 
-ECIは認証に関する指標だが、値や意味はブランドによって異なる。認証結果の情報を適切にオーソリへ連携できているかも確認する。認証用の値やカード情報を無条件にアプリケーションログへ出力するのではなく、PSPの仕様と必要な保護・保持方針に従う。
+再試行と非同期処理の具体例は、[Stripeの冪等リクエスト](https://docs.stripe.com/api/idempotent_requests)と[支払い状態の確認](https://docs.stripe.com/payments/payment-intents/verifying-status)に公開されている。他のPSPでは、そのサービスの仕様に従う。
 
-見る指標も分けると原因を追いやすい。例えば、3DSの認証成功率、チャレンジ移行率・離脱率、オーソリ承認率、売上確定失敗、チャージバックの件数・金額である。分母と集計期間を明確にし、認証が増えたことによる変化と、カード利用承認の変化を混同しない。
+ECIは認証に関する指標だが、値や意味はブランドによって異なる。認証結果の情報を適切にオーソリへ連携できているかも確認する。[導入ガイド2.1版・本文10〜12ページ](https://www.j-credit.or.jp/security/pdf/secure_installation_guide.pdf#page=11)
+
+記録する情報はPSPの仕様と必要な保護・保持方針に従って選ぶ。上の表は、認証用の値やカード情報を無条件にアプリケーションログへ保存することを勧めるものではない。
+
+見る指標も分けると原因を追いやすい。例えば、3DSの認証成功率、チャレンジ移行率・離脱率、オーソリ承認率、売上確定失敗、不正利用通知とチャージバックそれぞれの件数・金額である。分母と集計期間を明確にし、認証が増えたことによる変化と、カード利用承認の変化を混同しない。集計日の違いによる影響の例は、[Stripeの異議申立て指標の説明](https://docs.stripe.com/disputes/measuring)も参考になる。
 
 <h2 id="references">参考資料</h2>
 
@@ -160,3 +187,6 @@ ECIは認証に関する指標だが、値や意味はブランドによって�
 - [Stripe：オーソリとキャプチャ](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method)
 - [Stripe：取消・返金](https://docs.stripe.com/refunds)
 - [Stripe：異議申立ての流れ](https://docs.stripe.com/disputes/how-disputes-work)
+- [PAY.JP：カード決済によるリスクと対応（利用照会・配送停止など）](https://help.pay.jp/ja/articles/9403489-ご利用にあたりお読みください-カード決済によるリスクと対応について)
+- [Stripe：Early Fraud Warnings](https://docs.stripe.com/api/radar/early_fraud_warnings)
+- [Stripe：不正利用報告と異議申立ての違い](https://support.stripe.com/questions/monitoring-program-faq?locale=en-GB)
